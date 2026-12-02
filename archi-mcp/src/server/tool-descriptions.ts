@@ -22,8 +22,8 @@ export const APPLY_MODEL_CHANGES_DESCRIPTION =
   '- addConnectionToView: viewId, relationshipId, sourceVisualId, targetVisualId, tempId?\n' +
   '- nestInView: viewId, visualId (or viewObjectId), parentVisualId, x?, y?\n' +
   '- deleteConnectionFromView: viewId, connectionId (or viewConnectionId)\n' +
-  '- styleViewObject: viewId, viewObjectId (or visualId), fillColor? (#rrggbb hex), fontColor? (#rrggbb hex), font? ("name|size|style" e.g. "Arial|10|1"), fontStyle? ("bold","italic","bold|italic"), opacity? (0-255), outlineOpacity? (0-255)\n' +
-  '- styleConnection: viewId, connectionId (or viewConnectionId), lineColor? (#rrggbb hex), lineWidth? (1-3), fontColor? (#rrggbb hex), textPosition? (0=source,1=middle,2=target)\n' +
+  '- styleViewObject: viewId, viewObjectId (or visualId), fillColor? (#rrggbb hex), fontColor? (#rrggbb hex), font? ("name|size|style" e.g. "Arial|10|1"), fontStyle? ("bold","italic","bold|italic"), opacity? (0-255), outlineOpacity? (0-255), labelExpression? (label text shown instead of the name, "\\n" for a line break, "" clears)\n' +
+  '- styleConnection: viewId, connectionId (or viewConnectionId), lineColor? (#rrggbb hex), lineWidth? (1-3), fontColor? (#rrggbb hex), textPosition? (0=source,1=middle,2=target), labelExpression? (as for styleViewObject), bendpoints? ([{x,y}] absolute view coordinates from source to target, [] removes them; archi_get_view returns them in the same form)\n' +
   '- moveViewObject: viewId, viewObjectId (or visualId), x?, y?, width? (or w), height? (or h)\n' +
   '- createNote: viewId, content (or text), x?, y?, width? (or w), height? (or h), tempId?\n' +
   '- createGroup: viewId, name, x?, y?, width? (or w), height? (or h), tempId?\n' +

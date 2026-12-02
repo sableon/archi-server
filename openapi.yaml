@@ -1824,6 +1824,9 @@ components:
           type: integer
           enum: [0, 1, 2]
           description: Text position (0=top, 1=middle, 2=bottom)
+        labelExpression:
+          type: string
+          description: Label expression shown instead of the name; empty string clears it
 
     StyleConnectionOp:
       type: object
@@ -1855,6 +1858,20 @@ components:
           type: integer
           enum: [0, 1, 2]
           description: Label position (0=source, 1=middle, 2=target)
+        labelExpression:
+          type: string
+          description: Label expression shown instead of the name; empty string clears it
+        bendpoints:
+          type: array
+          description: Bendpoints in absolute view coordinates, from source to target; empty array removes them
+          items:
+            type: object
+            required: [x, y]
+            properties:
+              x:
+                type: number
+              y:
+                type: number
 
     MoveViewObjectOp:
       type: object

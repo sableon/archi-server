@@ -352,6 +352,21 @@
                             var connFontColor = conn.getFontColor();
                             if (connFontColor) connData.fontColor = connFontColor;
                         }
+                        var connLabel = typeof conn.getFeatures === "function" ? conn.getFeatures().getString("labelExpression", "") : "";
+                        if (connLabel) connData.labelExpression = connLabel;
+                        // Absolute bendpoints, source to target — the same form styleConnection accepts.
+                        // Each point is taken from the source centre; Archi blends source- and target-based positions,
+                        // so after moving elements by hand this can differ from the screen slightly.
+                        var connBps = typeof conn.getBendpoints === "function" ? conn.getBendpoints() : null;
+                        var connSrc = conn.getSource();
+                        if (connBps && connBps.size() > 0 && connSrc && typeof connSrc.getBounds === "function") {
+                            var srcCenter = undoableCommands.absoluteCenter(connSrc);
+                            connData.bendpoints = [];
+                            for (var bpi = 0; bpi < connBps.size(); bpi++) {
+                                var bp = connBps.get(bpi);
+                                connData.bendpoints.push({ x: Math.round(srcCenter.x + bp.getStartX()), y: Math.round(srcCenter.y + bp.getStartY()) });
+                            }
+                        }
 
                         connections.push(connData);
                     }
@@ -391,6 +406,8 @@
                         var fontColor = child.getFontColor();
                         if (fontColor) elemData.fontColor = fontColor;
                     }
+                    var objLabel = typeof child.getFeatures === "function" ? child.getFeatures().getString("labelExpression", "") : "";
+                    if (objLabel) elemData.labelExpression = objLabel;
 
                     // Get underlying concept for archimate objects
                     if (child instanceof IDiagramModelArchimateObject) {

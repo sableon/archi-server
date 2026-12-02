@@ -957,6 +957,7 @@
                     "Change " + index + " (styleViewObject): missing 'viewObjectId' field"
                 );
             }
+            this.validateLabelExpression(change, index, "styleViewObject");
             // At least one style property should be present (but not required for flexibility)
         },
 
@@ -970,6 +971,33 @@
             if (!change.connectionId) {
                 throw this.createValidationError(
                     "Change " + index + " (styleConnection): missing 'connectionId' field"
+                );
+            }
+            this.validateLabelExpression(change, index, "styleConnection");
+            if (change.bendpoints !== undefined) {
+                var pts = change.bendpoints;
+                var ok = Array.isArray(pts) && pts.every(function(pt) {
+                    return pt && typeof pt.x === "number" && typeof pt.y === "number" && isFinite(pt.x) && isFinite(pt.y);
+                });
+                if (!ok) {
+                    throw this.createValidationError(
+                        "Change " + index + " (styleConnection): 'bendpoints' must be an array of {x: number, y: number} in absolute view coordinates ([] removes bendpoints)"
+                    );
+                }
+            }
+        },
+
+        /**
+         * Validate optional labelExpression field of a style operation
+         * @param {Object} change - Change descriptor
+         * @param {number} index - Index in changes array
+         * @param {string} op - Operation name for the message
+         * @throws {Error} If validation fails
+         */
+        validateLabelExpression: function(change, index, op) {
+            if (change.labelExpression !== undefined && typeof change.labelExpression !== "string") {
+                throw this.createValidationError(
+                    "Change " + index + " (" + op + "): 'labelExpression' must be a string (\"\" clears it)"
                 );
             }
         },

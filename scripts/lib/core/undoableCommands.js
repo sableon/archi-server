@@ -50,6 +50,7 @@
     var IArchimateFactory = Java.type("com.archimatetool.model.IArchimateFactory");
     var IEditorModelManager = Java.type("com.archimatetool.editor.model.IEditorModelManager");
     var EObjectFeatureCommand = Java.type("com.archimatetool.editor.model.commands.EObjectFeatureCommand");
+    var FeatureCommand = Java.type("com.archimatetool.editor.model.commands.FeatureCommand");
     var GEFCommand = Java.type("org.eclipse.gef.commands.Command");
     var CompoundCommand = Java.type("org.eclipse.gef.commands.CompoundCommand");
     var EcoreUtil = Java.type("org.eclipse.emf.ecore.util.EcoreUtil");
@@ -823,6 +824,79 @@
         if (str.startsWith('#')) return str.toUpperCase();
         if (str.length === 6) return '#' + str.toUpperCase();
         return null;
+    }
+
+    /**
+     * Command that sets the label expression (Archi feature "labelExpression"); "" clears it
+     * @param {Object} obj - Diagram object or connection
+     * @param {string} expr - Label expression
+     * @returns {Object} GEF command
+     */
+    function makeLabelExpressionCommand(obj, expr) {
+        return new FeatureCommand("Set Label Expression", obj, "labelExpression", String(expr), "");
+    }
+
+    /**
+     * Absolute centre of a diagram object (bounds are relative to the parent)
+     * @param {Object} obj - IDiagramModelObject
+     * @returns {{x: number, y: number}}
+     */
+    function absoluteCenter(obj) {
+        if (!obj || typeof obj.getBounds !== "function") {
+            throw new Error("bendpoints: connection end is not a diagram object (connection-to-connection is not supported)");
+        }
+        var b = obj.getBounds();
+        // shortcut: width/height -1 means Archi's default figure size; 120x55 assumed, read the preference if users change it
+        var w = b.getWidth() < 0 ? 120 : b.getWidth();
+        var h = b.getHeight() < 0 ? 55 : b.getHeight();
+        var x = b.getX(), y = b.getY();
+        for (var p = obj.eContainer(); p && typeof p.getBounds === "function"; p = p.eContainer()) {
+            x += p.getBounds().getX();
+            y += p.getBounds().getY();
+        }
+        return { x: x + w / 2, y: y + h / 2 };
+    }
+
+    /**
+     * Command that replaces a connection's bendpoints; [] removes them.
+     * Points are absolute view coordinates; Archi stores offsets from the source and target centres.
+     * Offsets are computed on execute so moves earlier in the same batch are taken into account.
+     * @param {Object} conn - IDiagramModelConnection
+     * @param {Array<{x: number, y: number}>} points - Absolute points, source to target
+     * @returns {Object} GEF command
+     */
+    function makeBendpointsCommand(conn, points) {
+        var list = conn.getBendpoints();
+        var oldBendpoints = [];
+        for (var i = 0; i < list.size(); i++) oldBendpoints.push(list.get(i));
+        var newBendpoints = null;
+        var replace = function(items) {
+            list.clear();
+            for (var j = 0; j < items.length; j++) list.add(items[j]);
+        };
+        var SetBendpointsCmd = Java.extend(GEFCommand, {
+            execute: function() {
+                if (newBendpoints === null) {
+                    var sc = absoluteCenter(conn.getSource());
+                    var tc = absoluteCenter(conn.getTarget());
+                    newBendpoints = points.map(function(pt) {
+                        var bp = factory.createDiagramModelBendpoint();
+                        bp.setStartX(Math.round(pt.x - sc.x));
+                        bp.setStartY(Math.round(pt.y - sc.y));
+                        bp.setEndX(Math.round(pt.x - tc.x));
+                        bp.setEndY(Math.round(pt.y - tc.y));
+                        return bp;
+                    });
+                }
+                replace(newBendpoints);
+            },
+            undo: function() { replace(oldBendpoints); },
+            redo: function() { replace(newBendpoints); },
+            canExecute: function() { return true; },
+            canUndo: function() { return true; },
+            getLabel: function() { return "Set Bendpoints"; }
+        });
+        return new SetBendpointsCmd();
     }
 
     /**
@@ -2969,6 +3043,12 @@
                     styleUpdated.push("font");
                 }
 
+                // labelExpression ("" clears)
+                if (operation.labelExpression !== undefined) {
+                    compound.add(makeLabelExpressionCommand(visualToStyle, operation.labelExpression));
+                    styleUpdated.push("labelExpression");
+                }
+
                 results.push({
                     op: "styleViewObject",
                     visualId: visualToStyle.getId(),
@@ -3054,6 +3134,18 @@
                         compound.add(new SetTextPosCmd());
                     })(connToStyle, operation.textPosition);
                     connStyleUpdated.push("textPosition");
+                }
+
+                // labelExpression ("" clears)
+                if (operation.labelExpression !== undefined) {
+                    compound.add(makeLabelExpressionCommand(connToStyle, operation.labelExpression));
+                    connStyleUpdated.push("labelExpression");
+                }
+
+                // bendpoints: absolute view coordinates, source to target; [] removes them
+                if (operation.bendpoints !== undefined) {
+                    compound.add(makeBendpointsCommand(connToStyle, operation.bendpoints));
+                    connStyleUpdated.push("bendpoints");
                 }
 
                 results.push({
@@ -4144,6 +4236,7 @@
         updateDocumentation: updateDocumentation,
         deleteElement: deleteElement,
         executeBatch: executeBatch,
+        absoluteCenter: absoluteCenter,
         findElementById: findElementById,
         findViewById: findViewById,
         getCommandStack: getCommandStack,

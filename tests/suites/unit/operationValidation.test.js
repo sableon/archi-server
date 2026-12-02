@@ -810,4 +810,29 @@ describe('operationValidation', () => {
         .toThrow(/Duplicate strategy 'rename'/);
     });
   });
+
+  describe('bendpoints and labelExpression', () => {
+    const conn = (extra) => ({ op: 'styleConnection', connectionId: 'c1', ...extra });
+
+    it('accepts absolute bendpoints and an empty list', () => {
+      expect(() => operationValidation.validateStyleConnection(conn({ bendpoints: [{ x: 10, y: 20.5 }] }), 0)).not.toThrow();
+      expect(() => operationValidation.validateStyleConnection(conn({ bendpoints: [] }), 0)).not.toThrow();
+    });
+
+    it('rejects malformed bendpoints', () => {
+      for (const bendpoints of [{ x: 1, y: 2 }, [{ x: 1 }], [{ x: '1', y: 2 }], [null], [{ x: NaN, y: 1 }]]) {
+        expect(() => operationValidation.validateStyleConnection(conn({ bendpoints }), 0)).toThrow(/'bendpoints' must be/);
+      }
+    });
+
+    it('accepts string labelExpression, including empty, on both style ops', () => {
+      expect(() => operationValidation.validateStyleConnection(conn({ labelExpression: 'a\nb' }), 0)).not.toThrow();
+      expect(() => operationValidation.validateStyleViewObject({ op: 'styleViewObject', viewObjectId: 'v1', labelExpression: '' }, 0)).not.toThrow();
+    });
+
+    it('rejects non-string labelExpression', () => {
+      expect(() => operationValidation.validateStyleViewObject({ op: 'styleViewObject', viewObjectId: 'v1', labelExpression: 5 }, 0))
+        .toThrow(/'labelExpression' must be a string/);
+    });
+  });
 });

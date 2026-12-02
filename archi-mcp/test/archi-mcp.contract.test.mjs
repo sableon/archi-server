@@ -225,6 +225,49 @@ test('archi_apply_model_changes accepts setProperty alias fields and normalizes 
   }
 });
 
+test('archi_apply_model_changes passes bendpoints and labelExpression through unchanged', async () => {
+  let capturedBody;
+  const { server, baseUrl } = await startMockServer((req, res) => {
+    if (req.method === 'POST' && req.url === '/model/apply') {
+      let body = '';
+      req.on('data', (chunk) => {
+        body += chunk;
+      });
+      req.on('end', () => {
+        capturedBody = JSON.parse(body || '{}');
+        res.writeHead(200, { 'content-type': 'application/json' });
+        res.end(JSON.stringify({ operationId: 'op-style-1', status: 'queued', requestId: 'apply-style-1' }));
+      });
+      return;
+    }
+    res.writeHead(404, { 'content-type': 'application/json' });
+    res.end(JSON.stringify({ error: { code: 'NOT_FOUND', message: 'Not found' } }));
+  });
+
+  const bendpoints = [{ x: 100, y: 40 }, { x: 100, y: 220 }];
+  try {
+    await withMcpClient(baseUrl, async (client) => {
+      const result = await client.callTool({
+        name: 'archi_apply_model_changes',
+        arguments: {
+          changes: [
+            { op: 'styleConnection', viewConnectionId: 'id-b27d66b1f5324c9a9dea1af5416c6be8', bendpoints, labelExpression: 'a\nb' },
+            { op: 'styleViewObject', visualId: 'id-c27d66b1f5324c9a9dea1af5416c6be8', labelExpression: '' },
+          ],
+        },
+      });
+
+      assert.equal(result.isError, undefined);
+      assert.deepEqual(capturedBody.changes[0].bendpoints, bendpoints);
+      assert.equal(capturedBody.changes[0].connectionId, 'id-b27d66b1f5324c9a9dea1af5416c6be8');
+      assert.equal(capturedBody.changes[0].labelExpression, 'a\nb');
+      assert.equal(capturedBody.changes[1].labelExpression, '');
+    });
+  } finally {
+    await closeServer(server);
+  }
+});
+
 test('archi_apply_model_changes rejects conflicting setProperty id aliases', async () => {
   await withMcpClient('http://127.0.0.1:9999', async (client) => {
     const result = await client.callTool({
